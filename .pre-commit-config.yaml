@@ -1,0 +1,37 @@
+minimum_prek_version: "0.4.14"
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: builtin
+    hooks:
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: require-pattern
+        name: commit subject
+        stages: [commit-msg]
+        args: ['--multiline', '\A(docs|feat|fix|test|chore): [a-z][^\n]*[^.\s]$']
+  - repo: local
+    hooks:
+      - id: docs-layout
+        name: Markdown lives in a declared slot
+        language: fail
+        entry: Use a declared documentation slot or update this hook.
+        files: '(?i)^(?:[^/]+|docs/.*)\.md$'
+        exclude: '^(?:AGENTS|README|SKILL)\.md$'
+      - id: docs-size
+        name: Documentation stays within its size limit
+        language: system
+        entry: >-
+          awk 'FNR==1{limit=(FILENAME=="AGENTS.md"?150:120)}
+          FNR==limit+1{print FILENAME " exceeds " limit " lines"; bad=1}
+          END{exit bad}'
+        files: '^(?:AGENTS|README|SKILL)\.md$'
+      - id: unit-tests
+        name: Python unit tests
+        language: system
+        pass_filenames: false
+        entry: uv run python -m unittest discover -s tests -v
+        files: '^(?:src/|tests/|pyproject\.toml$)'
